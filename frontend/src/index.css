@@ -30,16 +30,14 @@ body {
 
 /* Page fade transition */
 .page-fade {
-  animation: pageFadeIn 0.16s ease-out;
+  animation: pageFadeIn 0.12s ease-out;
 }
 @keyframes pageFadeIn {
   from {
-    opacity: 0.35;
-    transform: translateY(4px);
+    opacity: 0.85;
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 

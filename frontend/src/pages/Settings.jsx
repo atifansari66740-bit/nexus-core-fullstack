@@ -820,44 +820,18 @@ export default function Settings() {
     showToast('User profile updated');
   };
 
-  // GPU-composited Zero-Latency Smooth Swap for Appearance
+  // Instant Locked-Layout Swap for Appearance (Zero Topbar Jump)
   const runSmoothAppearanceSwap = (nextCfg, message) => {
     const nextAppearance = nextCfg.appearance;
-    const canAnimate =
-      typeof document.startViewTransition === 'function' &&
-      !nextAppearance.reduceMotion;
-
-    const applyNow = () => {
-      applyAppearanceClasses(nextAppearance);
-      flushSync(() => {
-        setCfg(nextCfg);
-        if (message) showToast(message);
-      });
-    };
-
-    if (canAnimate) {
-      themeSwapSeq += 1;
-      const mySeq = themeSwapSeq;
-      document.body.classList.add('theme-switching');
-      try {
-        const vt = document.startViewTransition(applyNow);
-        vt.finished.finally(() => {
-          if (themeSwapSeq === mySeq) {
-            document.body.classList.remove('theme-switching');
-          }
-        });
-      } catch {
-        applyNow();
-        document.body.classList.remove('theme-switching');
-      }
-    } else {
-      document.body.classList.add('theme-switching');
-      applyNow();
-      void document.body.offsetHeight;
-      requestAnimationFrame(() => {
-        document.body.classList.remove('theme-switching');
-      });
-    }
+    document.body.classList.add('theme-switching');
+    applyAppearanceClasses(nextAppearance);
+    flushSync(() => {
+      setCfg(nextCfg);
+      if (message) showToast(message);
+    });
+    requestAnimationFrame(() => {
+      document.body.classList.remove('theme-switching');
+    });
 
     setTimeout(() => {
       const saved = persistCfgImmediately(nextCfg);
@@ -1842,8 +1816,16 @@ export default function Settings() {
 
           {/* Live Profile Preview */}
           <div className="p-3.5 rounded-xl bg-nexus-raised border border-nexus-border flex items-center gap-3.5 mb-4">
-            <div className="w-12 h-12 rounded-full bg-[#28334a] border border-nexus-border text-[#c5d2ff] font-display font-bold text-base flex items-center justify-center shrink-0">
-              {profileInitials}
+            <div className="w-12 h-12 rounded-full bg-[#28334a] border border-nexus-border overflow-hidden text-[#c5d2ff] font-display font-bold text-base flex items-center justify-center shrink-0">
+              {localStorage.getItem('nexusCoreAvatar_v1') ? (
+                <img
+                  src={localStorage.getItem('nexusCoreAvatar_v1')}
+                  alt={draftProfile.name || 'Profile'}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                profileInitials
+              )}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
