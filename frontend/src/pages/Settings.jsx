@@ -1,3 +1,5 @@
+import { getActiveIdentity, hydrateIdentityData, scopedKey } from '../lib/accountIdentity';
+import { useAuth } from '../context/AuthContext';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import {
@@ -35,7 +37,8 @@ const WS_REGION_LABELS = {
 
 let themeSwapSeq = 0;
 
-function makeMaskedKey(env = 'Production') {
+function makeMaskedKey(...args) { return hydrateIdentityData(_raw_makeMaskedKey(...args)); }
+function _raw_makeMaskedKey(env = 'Production') {
   const prefix =
     env === 'Production' ? 'nxc_live_' : env === 'Staging' ? 'nxc_stg_' : 'nxc_dev_';
   const h = () => Math.random().toString(16).slice(2, 6).padEnd(4, '0');
@@ -120,7 +123,8 @@ async function copyTextReliably(text) {
   }
 }
 
-function createDefaultWorkspaces() {
+function createDefaultWorkspaces(...args) { return hydrateIdentityData(_raw_createDefaultWorkspaces(...args)); }
+function _raw_createDefaultWorkspaces() {
   const nowIso = new Date().toISOString();
   return [
     {
@@ -170,7 +174,7 @@ function createDefaultWorkspaces() {
   ];
 }
 
-function createDefaultExtendedSettings() {
+function _rawCreateDefaultExtendedSettings() {
   const now = Date.now();
   return {
     legacy: {
@@ -289,9 +293,10 @@ function createDefaultExtendedSettings() {
   };
 }
 
-function loadInitialWorkspaces() {
+function loadInitialWorkspaces(...args) { return hydrateIdentityData(_raw_loadInitialWorkspaces(...args)); }
+function _raw_loadInitialWorkspaces() {
   try {
-    const raw = localStorage.getItem(WS_STORAGE_KEY);
+    const raw = localStorage.getItem(scopedKey(WS_STORAGE_KEY));
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.workspaces) && parsed.workspaces.length) {
@@ -316,12 +321,37 @@ function loadInitialWorkspaces() {
   return { list: def, activeId: def[0].id };
 }
 
-function loadInitialCfg() {
+
+function createDefaultExtendedSettings(...args) {
+  const id = getActiveIdentity();
+  const base = hydrateIdentityData(_rawCreateDefaultExtendedSettings(...args));
+  if (base?.profile) {
+    base.profile = {
+      ...base.profile,
+      name: id.name,
+      handle: id.handle,
+      email: id.email,
+      title: id.title,
+      bio: id.bio || base.profile.bio,
+    };
+  }
+  if (base?.account) {
+    base.account = {
+      ...base.account,
+      status: id.accountStatus,
+      recoveryEmail: id.recoveryEmail,
+    };
+  }
+  return base;
+}
+
+function loadInitialCfg(...args) { return hydrateIdentityData(_raw_loadInitialCfg(...args)); }
+function _raw_loadInitialCfg() {
   const def = createDefaultExtendedSettings();
   try {
-    const raw = localStorage.getItem(CFG_STORAGE_KEY);
+    const raw = localStorage.getItem(scopedKey(CFG_STORAGE_KEY));
     if (raw) {
-      const saved = JSON.parse(raw);
+      const saved = hydrateIdentityData(JSON.parse(raw));
       if (saved && typeof saved === 'object') {
         return {
           legacy: { ...def.legacy, ...(saved.legacy || {}) },
@@ -384,7 +414,7 @@ function applyAppearanceClasses(appearance) {
 
 function persistCfgImmediately(nextCfg) {
   try {
-    localStorage.setItem(CFG_STORAGE_KEY, JSON.stringify(nextCfg));
+    localStorage.setItem(scopedKey(CFG_STORAGE_KEY), JSON.stringify(nextCfg));
     return true;
   } catch {
     return false;
@@ -429,6 +459,7 @@ function ToggleSwitch({ id, checked, onChange, label, description, disabled = fa
 
 export default function Settings() {
   const nexus = useNexus();
+  const { user: authUser } = useAuth();
   const { showToast } = nexus;
 
   // Multi-Workspace state
@@ -458,7 +489,7 @@ export default function Settings() {
     [wsList, activeWsId]
   );
 
-  const [profileWsName, setProfileWsName] = useState(activeWs?.name || 'Northstar Labs');
+  const [profileWsName, setProfileWsName] = useState(activeWs?.name || getActiveIdentity().workspaceName);
   const [profileWsRegion, setProfileWsRegion] = useState(activeWs?.region || 'eu-west-1');
   const [legacyNotifs, setLegacyNotifs] = useState(cfg.legacy);
 
@@ -713,7 +744,7 @@ export default function Settings() {
 
   const handleSaveCoreSettings = () => {
     if (guardPaused()) return;
-    const nextName = profileWsName.trim() || 'Northstar Labs';
+    const nextName = profileWsName.trim() || getActiveIdentity().workspaceName;
     if (activeWs && isDuplicateWsName(nextName, activeWs.id)) {
       showToast(`Workspace "${nextName}" already exists`, 'error');
       setProfileWsName(activeWs.name);
@@ -1817,9 +1848,9 @@ export default function Settings() {
           {/* Live Profile Preview */}
           <div className="p-3.5 rounded-xl bg-nexus-raised border border-nexus-border flex items-center gap-3.5 mb-4">
             <div className="w-12 h-12 rounded-full bg-[#28334a] border border-nexus-border overflow-hidden text-[#c5d2ff] font-display font-bold text-base flex items-center justify-center shrink-0">
-              {localStorage.getItem('nexusCoreAvatar_v1') ? (
+              {(authUser?.avatar_url || '') ? (
                 <img
-                  src={localStorage.getItem('nexusCoreAvatar_v1')}
+                  src={(authUser?.avatar_url || '')}
                   alt={draftProfile.name || 'Profile'}
                   className="w-full h-full object-cover"
                 />

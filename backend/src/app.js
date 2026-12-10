@@ -6,6 +6,7 @@ import { rateLimit } from 'express-rate-limit';
 import { env } from './config/env.js';
 import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
+import workspaceRoutes from './routes/workspaceRoutes.js';
 import { notFoundHandler, errorHandler } from './middlewares/errorHandler.js';
 
 const app = express();
@@ -22,14 +23,14 @@ app.use(morgan('dev'));
 
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 400,
+  max: env.nodeEnv === 'production' ? 400 : 5000,
   standardHeaders: true,
   legacyHeaders: false,
 });
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 60,
+  max: env.nodeEnv === 'production' ? 100 : 2000,
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -37,6 +38,7 @@ const authLimiter = rateLimit({
 app.use('/api', apiLimiter);
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/workspace', workspaceRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

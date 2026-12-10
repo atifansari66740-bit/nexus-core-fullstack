@@ -1,3 +1,4 @@
+import { getActiveIdentity, hydrateIdentityData } from '../lib/accountIdentity';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import {
   UserPlus,
@@ -46,7 +47,8 @@ const RBAC_MODULES = [
 
 const RBAC_PERM_CYCLE = ['Full', 'View', 'None'];
 
-function createDefaultMatrix() {
+function createDefaultMatrix(...args) { return hydrateIdentityData(_raw_createDefaultMatrix(...args)); }
+function _raw_createDefaultMatrix() {
   return {
     Owner: {
       overview: 'Full',
@@ -101,7 +103,8 @@ function createDefaultMatrix() {
   };
 }
 
-function createDefaultMembers() {
+function createDefaultMembers(...args) { return hydrateIdentityData(_raw_createDefaultMembers(...args)); }
+function _raw_createDefaultMembers() {
   const now = Date.now();
   return [
     {
@@ -150,7 +153,8 @@ function createDefaultMembers() {
   ];
 }
 
-function createDefaultInviteLog() {
+function createDefaultInviteLog(...args) { return hydrateIdentityData(_raw_createDefaultInviteLog(...args)); }
+function _raw_createDefaultInviteLog() {
   return [
     {
       action: 'Sent',
@@ -620,7 +624,7 @@ export default function TeamsAccess() {
     if (guardPaused() || role === 'Owner') return;
     const current = matrix[role]?.[modId] || 'None';
     const next =
-      RBAC_PERM_CYCLE[(RBAC_PERM_CYCLE.indexOf(current) + 1) % RBAC_PERM_CYCLE.length];
+      hydrateIdentityData(RBAC_PERM_CYCLE)[(hydrateIdentityData(RBAC_PERM_CYCLE).indexOf(current) + 1) % hydrateIdentityData(RBAC_PERM_CYCLE).length];
     setMatrix((prev) => ({
       ...prev,
       [role]: {

@@ -1,3 +1,4 @@
+import LivePostgresPanel from '../common/LivePostgresPanel';
 import { useAuth } from '../../context/AuthContext';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -937,10 +938,10 @@ export default function AppShell({ children }) {
                   <div className="p-2.5 border-t border-nexus-border bg-nexus-raised/40">
                     <button
                       type="button"
-                      onClick={async () => {
-                        setProfileOpen(false);
-                        await logout();
-                      }}
+                      onClick={() => {
+                  setProfileOpen(false);
+                  logout();
+                }}
                       className="w-full h-9 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-nexus-danger font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition"
                     >
                       <LogOut className="w-3.5 h-3.5" />
@@ -956,6 +957,7 @@ export default function AppShell({ children }) {
       {/* ROUTE VIEWPORT */}
       <main className="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-7 pt-[92px] sm:pt-[106px] pb-6 sm:pb-8">
           <div key={location.pathname} className="page-fade">
+          <LivePostgresPanel />
             {children}
           </div>
 

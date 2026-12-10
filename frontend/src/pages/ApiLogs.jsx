@@ -1,3 +1,4 @@
+import { getActiveIdentity, hydrateIdentityData } from '../lib/accountIdentity';
 import { useState, useMemo } from 'react';
 import {
   useReactTable,
@@ -40,7 +41,8 @@ const INITIAL_LATENCIES = [
   134, 246, 284, 112, 95, 168, 83, 59, 198, 127,
 ];
 
-function buildInitialApiLogs() {
+function buildInitialApiLogs(...args) { return hydrateIdentityData(_raw_buildInitialApiLogs(...args)); }
+function _raw_buildInitialApiLogs() {
   const now = Date.now();
   return Array.from({ length: 20 }, (_, i) => ({
     id: `REQ-${1040 + i}`,
@@ -72,14 +74,16 @@ function matchesApiStatus(code, filterVal) {
   return !Number.isNaN(exact) && code === exact;
 }
 
-function getMethodVariant(method) {
+function getMethodVariant(...args) { return hydrateIdentityData(_raw_getMethodVariant(...args)); }
+function _raw_getMethodVariant(method) {
   if (method === 'GET') return 'info';
   if (method === 'POST') return 'success';
   if (method === 'DELETE') return 'danger';
   return 'purple';
 }
 
-function getStatusVariant(code) {
+function getStatusVariant(...args) { return hydrateIdentityData(_raw_getStatusVariant(...args)); }
+function _raw_getStatusVariant(code) {
   if (code < 300) return 'success';
   if (code < 500) return 'warning';
   return 'danger';
@@ -104,7 +108,8 @@ function splitDuration(total, weights) {
   return parts;
 }
 
-function buildRequestLifecycle(log) {
+function buildRequestLifecycle(...args) { return hydrateIdentityData(_raw_buildRequestLifecycle(...args)); }
+function _raw_buildRequestLifecycle(log) {
   const total = Math.max(0, Math.round(Number(log.latency) || 0));
   const s = log.status;
 
@@ -163,13 +168,14 @@ function buildRequestLifecycle(log) {
   ];
 }
 
-function getApiDiagnostics(log, workspaceName) {
+function getApiDiagnostics(...args) { return hydrateIdentityData(_raw_getApiDiagnostics(...args)); }
+function _raw_getApiDiagnostics(log, workspaceName) {
   const s = Number(log.status) || 500;
   const numId = parseInt(String(log.id).replace(/\D/g, ''), 10) || 1040;
   const traceId = `trc_nxc_${(numId * 7919).toString(16).padStart(8, '0')}`;
   const edgeNode = `edge-fra-0${(numId % 4) + 1}`;
   const rateRemaining = s === 429 ? 0 : Math.max(12, 995 - (numId % 19) * 14);
-  const wsName = workspaceName || 'Northstar Labs';
+  const wsName = workspaceName || getActiveIdentity().workspaceName;
 
   const statusMap = {
     200: { text: 'OK', severity: 'Healthy', errorCode: null, retryable: false, cause: 'Request authenticated, validated, and processed normally by upstream service.', action: 'No action required.' },

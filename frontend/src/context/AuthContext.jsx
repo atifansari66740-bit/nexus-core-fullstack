@@ -1,3 +1,4 @@
+import { setActiveIdentity, clearActiveIdentity } from '../lib/accountIdentity';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { apiRequest, getStoredToken, setStoredToken } from '../lib/api';
 
@@ -22,6 +23,7 @@ export function AuthProvider({ children }) {
         avatar: u.avatar_url || existing.avatar || '',
         status: u.account_status || existing.status || 'active',
       };
+      localStorage.removeItem('nexusCoreAvatar_v1');
       localStorage.setItem('nexus_profile_v1', JSON.stringify(merged));
       window.dispatchEvent(new Event('nexus:profile-updated'));
     } catch {
@@ -99,19 +101,19 @@ export function AuthProvider({ children }) {
     return res;
   };
 
-  const logout = async () => {
-    try {
-      if (getStoredToken()) {
-        await apiRequest('/auth/logout', { method: 'POST' });
-      }
-    } catch {
-      // always clear local session even if server unreachable
-    } finally {
-      setStoredToken('');
-      setUser(null);
-      setWorkspace(null);
+  const logout = () => {
+    if (getStoredToken()) {
+      apiRequest('/auth/logout', { method: 'POST' }).catch(() => {});
     }
+    clearActiveIdentity();
+    setStoredToken('');
+    setUser(null);
+    setWorkspace(null);
   };
+
+  if (typeof user !== 'undefined' && user) {
+    setActiveIdentity(user, typeof workspace !== 'undefined' ? workspace : null);
+  }
 
   return (
     <AuthContext.Provider

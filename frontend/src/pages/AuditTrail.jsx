@@ -1,3 +1,4 @@
+import { getActiveIdentity, hydrateIdentityData } from '../lib/accountIdentity';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import {
   useReactTable,
@@ -70,7 +71,8 @@ const SECURITY_RESOURCES = new Set([
   'Account',
 ]);
 
-function createDefaultAuditLogs() {
+function createDefaultAuditLogs(...args) { return hydrateIdentityData(_raw_createDefaultAuditLogs(...args)); }
+function _raw_createDefaultAuditLogs() {
   const now = Date.now();
   const ws = { id: 'ws_northstar_9f42a', name: 'Northstar Labs' };
   const owner = {
@@ -196,7 +198,8 @@ function createDefaultAuditLogs() {
   ];
 }
 
-function loadInitialAuditState() {
+function loadInitialAuditState(...args) { return hydrateIdentityData(_raw_loadInitialAuditState(...args)); }
+function _raw_loadInitialAuditState() {
   try {
     const raw = localStorage.getItem(AUDIT_STORAGE_KEY);
     if (raw) {
@@ -242,7 +245,8 @@ function formatAuditTime(iso) {
   }).format(d);
 }
 
-function getActionBadgeVariant(actionType) {
+function getActionBadgeVariant(...args) { return hydrateIdentityData(_raw_getActionBadgeVariant(...args)); }
+function _raw_getActionBadgeVariant(actionType) {
   if (['Create', 'Invite', 'Invite Accepted', 'Invite Renewed'].includes(actionType)) {
     return 'success';
   }
@@ -589,7 +593,7 @@ export default function AuditTrail() {
       },
       workspace: {
         id: workspaceId || 'ws_northstar_9f42a',
-        name: workspaceName || 'Northstar Labs',
+        name: workspaceName || getActiveIdentity().workspaceName,
       },
       ...tpl,
     };

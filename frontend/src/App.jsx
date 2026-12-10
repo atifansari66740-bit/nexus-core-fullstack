@@ -105,14 +105,19 @@ export default function App() {
 
   return (
     <AuthProvider>
-      <NexusProvider>
+      <UserScopedNexusProvider>
         <BrowserRouter>
           <Routes>
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/*" element={<ProtectedApp />} />
           </Routes>
         </BrowserRouter>
-      </NexusProvider>
+      </UserScopedNexusProvider>
     </AuthProvider>
   );
+}
+
+function UserScopedNexusProvider({ children }) {
+  const { user } = useAuth();
+  return <NexusProvider key={user?.id || 'guest'}>{children}</NexusProvider>;
 }

@@ -1,3 +1,4 @@
+import { getActiveIdentity, hydrateIdentityData } from '../lib/accountIdentity';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -50,7 +51,8 @@ const DEFAULT_PREFS = {
   recoveryEmail: 'security@northstarlabs.io',
 };
 
-function createDefaultItems(wsId = 'ws_northstar_9f42a', wsName = 'Northstar Labs') {
+function createDefaultItems(...args) { return hydrateIdentityData(_raw_createDefaultItems(...args)); }
+function _raw_createDefaultItems(wsId = 'ws_northstar_9f42a', wsName = 'Northstar Labs') {
   const now = Date.now();
   const wsObj = { id: wsId, name: wsName };
   return [
@@ -161,7 +163,8 @@ function createDefaultItems(wsId = 'ws_northstar_9f42a', wsName = 'Northstar Lab
   ];
 }
 
-function loadInitialNotificationState(wsId, wsName) {
+function loadInitialNotificationState(...args) { return hydrateIdentityData(_raw_loadInitialNotificationState(...args)); }
+function _raw_loadInitialNotificationState(wsId, wsName) {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -222,14 +225,16 @@ function formatNotifDateTime(iso) {
   }).format(d);
 }
 
-function getCategoryVariant(cat) {
+function getCategoryVariant(...args) { return hydrateIdentityData(_raw_getCategoryVariant(...args)); }
+function _raw_getCategoryVariant(cat) {
   if (cat === 'Incident') return 'warning';
   if (cat === 'API') return 'purple';
   if (cat === 'AI Model') return 'success';
   return 'info';
 }
 
-function getSeverityVariant(sev) {
+function getSeverityVariant(...args) { return hydrateIdentityData(_raw_getSeverityVariant(...args)); }
+function _raw_getSeverityVariant(sev) {
   if (sev === 'Critical') return 'danger';
   if (sev === 'Warning') return 'warning';
   if (sev === 'Success') return 'success';
@@ -451,7 +456,7 @@ export default function Notifications() {
       message: tpl.message,
       workspace: {
         id: workspaceId || 'ws_northstar_9f42a',
-        name: workspaceName || 'Northstar Labs',
+        name: workspaceName || getActiveIdentity().workspaceName,
       },
       source: tpl.source,
       targetPage: tpl.targetPage,
