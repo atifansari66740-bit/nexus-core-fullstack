@@ -1,3 +1,4 @@
+import { useAuth } from '../../context/AuthContext';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -218,6 +219,7 @@ function compressAvatarImage(file) {
 }
 
 export default function AppShell({ children }) {
+  const { user: authUser, workspace: authWorkspace, updateAccountProfile, logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [swipeX, setSwipeX] = useState(0);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -236,7 +238,10 @@ export default function AppShell({ children }) {
   const [liveWorkspace, setLiveWorkspace] = useState(() =>
     readStoredActiveWorkspace(activeWorkspace)
   );
-  const [avatarUrl, setAvatarUrl] = useState(() => readStoredAvatar());
+  const [avatarUrl, setAvatarUrl] = useState(() => authUser?.avatar_url || '');
+  useEffect(() => {
+    setAvatarUrl(authUser?.avatar_url || '');
+  }, [authUser?.id, authUser?.avatar_url]);
 
   const touchStartRef = useRef(null);
   const notifWrapRef = useRef(null);
@@ -248,7 +253,6 @@ export default function AppShell({ children }) {
     setNotifItems(readStoredNotifs());
     setLiveProfile(readStoredProfile(profile));
     setLiveWorkspace(readStoredActiveWorkspace(activeWorkspace));
-    setAvatarUrl(readStoredAvatar());
   }, [profile, activeWorkspace]);
 
   const prevPathRef = useRef(location.pathname);
@@ -430,7 +434,7 @@ export default function AppShell({ children }) {
     }
     try {
       const dataUrl = await compressAvatarImage(file);
-      localStorage.setItem(AVATAR_STORAGE_KEY, dataUrl);
+      updateAccountProfile?.({ avatarUrl: dataUrl }).catch(() => {});
       setAvatarUrl(dataUrl);
       showToast?.('Profile photo updated');
     } catch {
@@ -440,7 +444,7 @@ export default function AppShell({ children }) {
 
   const handleRemoveAvatar = () => {
     try {
-      localStorage.removeItem(AVATAR_STORAGE_KEY);
+      updateAccountProfile?.({ avatarUrl: '' }).catch(() => {});
     } catch {
       // ignore
     }
@@ -468,12 +472,12 @@ export default function AppShell({ children }) {
   const currentItem =
     ALL_NAV_ITEMS.find((item) => item.to === location.pathname) || ALL_NAV_ITEMS[0];
 
-  const displayName = liveProfile?.name || profile?.name || 'Mohd Arif';
-  const displayTitle = liveProfile?.title || profile?.title || 'Platform Administrator';
-  const displayEmail = liveProfile?.email || 'arif@northstarlabs.io';
-  const displayHandle = liveProfile?.handle || '@arif_core';
-  const isPaused = liveProfile?.accountStatus === 'Paused';
-  const displayWorkspaceName = liveWorkspace?.name || activeWorkspace?.name || 'Northstar Labs';
+  const displayName = authUser?.full_name || liveProfile?.name || profile?.name || 'Nexus Architect';
+  const displayTitle = authUser?.role_title || liveProfile?.title || profile?.title || 'Platform Administrator';
+  const displayEmail = authUser?.email || liveProfile?.email || 'admin@nexuscore.io';
+  const displayHandle = authUser?.handle || liveProfile?.handle || '@nexus_core';
+  const isPaused = authUser?.account_status ? authUser.account_status === 'paused' : liveProfile?.accountStatus === 'Paused';
+  const displayWorkspaceName = authWorkspace?.name || liveWorkspace?.name || activeWorkspace?.name || 'NEXUS HQ';
 
   const initials = displayName
     .split(/\s+/)
@@ -933,11 +937,9 @@ export default function AppShell({ children }) {
                   <div className="p-2.5 border-t border-nexus-border bg-nexus-raised/40">
                     <button
                       type="button"
-                      onClick={() => {
+                      onClick={async () => {
                         setProfileOpen(false);
-                        showToast?.(
-                          'Real Sign In / Sign Up & Sign Out connects next in Phase 6 (Auth)'
-                        );
+                        await logout();
                       }}
                       className="w-full h-9 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-nexus-danger font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition"
                     >

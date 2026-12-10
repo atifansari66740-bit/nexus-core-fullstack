@@ -1,3 +1,6 @@
+import { useLocation } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import AuthPage from './pages/AuthPage';
 import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { NexusProvider } from './context/NexusContext';
@@ -56,31 +59,60 @@ function applySavedAppearance() {
 
 applySavedAppearance();
 
+function ProtectedApp() {
+  const { isAuthenticated, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return (
+      <div className="min-h-[100dvh] bg-nexus-bg text-nexus-text flex items-center justify-center">
+        <div className="text-center space-y-2">
+          <div className="w-8 h-8 border-2 border-nexus-accent border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-xs text-nexus-muted">Verifying secure session...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/auth" state={{ from: location }} replace />;
+  }
+
+  return (
+    <AppShell>
+      <Routes>
+        <Route path="/" element={<Overview />} />
+        <Route path="/analytics" element={<Analytics />} />
+        <Route path="/data" element={<DataExplorer />} />
+        <Route path="/infrastructure" element={<Infrastructure />} />
+        <Route path="/ai" element={<AIIntelligence />} />
+        <Route path="/logs" element={<ApiLogs />} />
+        <Route path="/team" element={<TeamsAccess />} />
+        <Route path="/audit" element={<AuditTrail />} />
+        <Route path="/notifications" element={<Notifications />} />
+        <Route path="/integrations" element={<Integrations />} />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </AppShell>
+  );
+}
+
 export default function App() {
   useEffect(() => {
     applySavedAppearance();
   }, []);
 
   return (
-    <NexusProvider>
-      <BrowserRouter>
-        <AppShell>
+    <AuthProvider>
+      <NexusProvider>
+        <BrowserRouter>
           <Routes>
-            <Route path="/" element={<Overview />} />
-            <Route path="/analytics" element={<Analytics />} />
-            <Route path="/data" element={<DataExplorer />} />
-            <Route path="/infrastructure" element={<Infrastructure />} />
-            <Route path="/ai" element={<AIIntelligence />} />
-            <Route path="/logs" element={<ApiLogs />} />
-            <Route path="/team" element={<TeamsAccess />} />
-            <Route path="/audit" element={<AuditTrail />} />
-            <Route path="/notifications" element={<Notifications />} />
-            <Route path="/integrations" element={<Integrations />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="/auth" element={<AuthPage />} />
+            <Route path="/*" element={<ProtectedApp />} />
           </Routes>
-        </AppShell>
-      </BrowserRouter>
-    </NexusProvider>
+        </BrowserRouter>
+      </NexusProvider>
+    </AuthProvider>
   );
 }
