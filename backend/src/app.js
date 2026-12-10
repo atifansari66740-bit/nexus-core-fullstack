@@ -10,11 +10,29 @@ import workspaceRoutes from './routes/workspaceRoutes.js';
 import { notFoundHandler, errorHandler } from './middlewares/errorHandler.js';
 
 const app = express();
+app.set('trust proxy', 1);
 
 app.use(helmet());
+const allowedOrigins = (env.clientUrl || '')
+  .split(',')
+  .map((s) => s.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+
 app.use(
   cors({
-    origin: [env.clientUrl, 'http://127.0.0.1:5173'],
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      const clean = origin.replace(/\/$/, '');
+      if (
+        allowedOrigins.includes(clean) ||
+        clean === 'http://localhost:5173' ||
+        clean === 'http://127.0.0.1:5173' ||
+        clean.endsWith('.vercel.app')
+      ) {
+        return callback(null, true);
+      }
+      return callback(new Error('CORS origin not allowed: ' + origin));
+    },
     credentials: true,
   })
 );
